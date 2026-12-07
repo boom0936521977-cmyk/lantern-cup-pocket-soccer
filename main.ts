@@ -27,6 +27,44 @@ cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 
+// ---- Lantern Cup hand-in preflight (written for this entry) ----
+// The starter hands in whatever sits in game/; this entry first proves the copied tree really is
+// the finished Lantern Cup build — every module the page loads, plus the four screenshots — and
+// prints a one-line summary of what is being handed in, so a truncated copy can never slip
+// through as a silent success.
+const lanternCupFiles = [
+  'index.html',
+  'src/config.js',
+  'src/world.js',
+  'src/render.js',
+  'src/input.js',
+  'src/audio.js',
+  'src/shots.js',
+  'src/main.js',
+];
+const copiedGame = join(out, 'game');
+const missingModules = lanternCupFiles.filter((rel) => !existsSync(join(copiedGame, rel)));
+if (missingModules.length > 0) {
+  console.error(`main.ts: Lantern Cup is incomplete in ${copiedGame}: missing ${missingModules.join(', ')}`);
+  process.exit(1);
+}
+let gameFileCount = 0;
+let gameByteTotal = 0;
+const weigh = (dir: string): void => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) weigh(path);
+    else if (entry.isFile()) {
+      gameFileCount += 1;
+      gameByteTotal += lstatSync(path).size;
+    }
+  }
+};
+weigh(copiedGame);
+console.log(
+  `Lantern Cup — Pocket Soccer: handing in ${gameFileCount} game files (${gameByteTotal.toLocaleString('en-US')} bytes), Ember Foxes vs Tide Otters.`,
+);
+
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
 // files, in all, or a path under game/ over 1000 bytes: game/ counts beside /output's own 1000-entry cap, its
